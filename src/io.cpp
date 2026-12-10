@@ -11,10 +11,12 @@
 
 // #define FILEPTR ((FILE *)(this->file))
 
-static inline const char *_get_buffer(const String &str)
-{
-    return (const char *)String::GetBufferPtr(str);
-}
+// static inline const char *_get_buffer(const String &str)
+// {
+//     return (const char *)str;
+// }
+
+#define _get_buffer(str) ((const char *)(str))
 
 File::File(int_t fd, const String &modes)
 {

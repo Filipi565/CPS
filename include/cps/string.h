@@ -33,43 +33,43 @@ struct __CPSLiteralBuffer
 // }
 
 #endif
+typedef char *String;
+// __CPS_BEGIN_CLASS(String)
+// {
+// #ifdef __cplusplus
+//     public:
+//     String(__CPSLiteralBuffer &&);
+//     String(const char *);
+//     String(const byte *);
+//     String(const String &);
+//     String(String &&);
+//     String(byte);
+//     String();
 
-__CPS_BEGIN_CLASS(String)
-{
-#ifdef __cplusplus
-    public:
-    String(__CPSLiteralBuffer &&);
-    String(const char *);
-    String(const byte *);
-    String(const String &);
-    String(String &&);
-    String(byte);
-    String();
+//     virtual ~String();
 
-    virtual ~String();
+//     String Copy() const;
 
-    String Copy() const;
+//     bool operator==(const byte *) const;
+//     bool operator==(const String &) const;
+//     bool operator==(String &&) const;
+//     bool operator==(byte) const;
 
-    bool operator==(const byte *) const;
-    bool operator==(const String &) const;
-    bool operator==(String &&) const;
-    bool operator==(byte) const;
+//     String &operator=(const byte *);
+//     String &operator=(const String &);
+//     String &operator=(String &&);
+//     String &operator=(byte);
 
-    String &operator=(const byte *);
-    String &operator=(const String &);
-    String &operator=(String &&);
-    String &operator=(byte);
+//     String &operator+=(byte);
 
-    String &operator+=(byte);
+//     static IntPtr GetBufferPtr(const String &);
+//     int_t Lenght() const;
 
-    static IntPtr GetBufferPtr(const String &);
-    int_t Lenght() const;
-
-    private:
-#endif
-    byte *buffer;
-    size_t lenght;
-    size_t capacity;
-} __CPS_END_CLASS(String);
+//     private:
+// #endif
+//     byte *buffer;
+//     size_t lenght;
+//     size_t capacity;
+// } __CPS_END_CLASS(String);
 
 #endif

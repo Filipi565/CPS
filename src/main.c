@@ -27,10 +27,7 @@ int main(int argc, char *argv[])
 
     for (int i = 0; i < argc; i++)
     {
-        size_t lenght = strlen(argv[i]);
-        string_memory->buffer = argv[i];
-        string_memory->lenght = lenght;
-        string_memory->capacity = -1;
+        string_memory[i] = argv[i];
     }
 
     array.buffer = string_memory;
