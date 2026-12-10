@@ -1,0 +1,141 @@
+import json
+
+from cpsg import ast
+
+
+class CodegenError(Exception):
+    """The AST contains a construct that the C++ backend cannot emit yet."""
+
+
+def cpp_type(type_ref: ast.TypeRef) -> str:
+    names = {
+        "void": "void",
+        "int": "int_t",
+        "bool": "bool",
+        "String": "String",
+        "byte": "byte",
+        "sbyte": "sbyte",
+        "short": "short_t",
+        "ushort": "ushort",
+        "uint": "uint",
+        "long": "long_t",
+        "ulong": "ulong",
+        "IntPtr": "IntPtr",
+        "UIntPtr": "UIntPtr"
+    }
+    if type_ref.name == "Array" and len(type_ref.arguments) == 1:
+        return f"Array<{cpp_type(type_ref.arguments[0])}>"
+    try:
+        return names[type_ref.name]
+    except KeyError as error:
+        raise CodegenError(f"não sei gerar o tipo do runtime {type_ref.name}") from error
+
+
+class CppGenerator:
+    def __init__(self):
+        self._literal_names: dict[int, str] = {}
+        self._literal_counter = 0
+
+    def generate(self, program: ast.Program) -> str:
+        functions = [item for item in program.declarations if isinstance(item, ast.Function)]
+        imports = {item.value for item in program.declarations if isinstance(item, ast.Import)}
+        if not any(function.name == "Main" for function in functions):
+            raise CodegenError("não encontrei a função Main")
+        
+
+        output = ["#include <cps.hpp>", "#include <stdlib/exceptions.h>"]
+        if "io" in imports:
+            output.append("#include <stdlib/cpsio.h>")
+            imports.remove("io")
+        output.append("")
+
+        for function in functions:
+            output.extend(self._function(function))
+            output.append("")
+        return "\n".join(output).rstrip() + "\n"
+
+    def _function(self, function: ast.Function) -> list[str]:
+        self._literal_names = {}
+        self._literal_counter = 0
+        lines = []
+        if function.name == "Main":
+            lines.append("extern \"C\"")
+        parameters = ", ".join(
+            f"{cpp_type(parameter.type)} {parameter.name}" for parameter in function.parameters
+        )
+        lines += [f"{cpp_type(function.return_type)} {function.name}({parameters})", "{"]
+        for statement in function.body:
+            lines.extend(self._statement(statement))
+        lines.append("}")
+        return lines
+
+    def _statement(self, statement: object) -> list[str]:
+        if isinstance(statement, ast.Return):
+            if statement.value is None:
+                return ["    return;"]
+            lines = []#self._declare_string_literals(statement.value)
+            lines.append(f"    return {self._expression(statement.value)};")
+            return lines
+        if isinstance(statement, ast.ExpressionStatement):
+            lines = []#self._declare_string_literals(statement.expression)
+            lines.append(f"    {self._expression(statement.expression)};")
+            return lines
+        if isinstance(statement, ast.Definition):
+            lines = []
+            type = statement.type
+            typename = type.name
+            lines.append(f"    {typename} {statement.name} = {self._expression(statement.value)};")
+            return lines
+        raise CodegenError(f"comando não suportado: {statement.__class__.__name__}")
+
+    # def _declare_string_literals(self, expression: object) -> list[str]:
+    #     lines: list[str] = []
+    #     for literal in self._find_string_literals(expression):
+    #         key = id(literal)
+    #         if key in self._literal_names:
+    #             continue
+    #         suffix = "" if self._literal_counter == 0 else f"_{self._literal_counter}"
+    #         name = f"_random_name{suffix}"
+    #         self._literal_counter += 1
+    #         self._literal_names[key] = name
+    #         value = json.dumps(literal.value, ensure_ascii=False)
+    #         lines.append(f"    String {name} = {value};")
+    #     return lines
+
+    def _find_string_literals(self, expression: object) -> list[ast.StringLiteral]:
+        if isinstance(expression, ast.StringLiteral):
+            return [expression]
+        if isinstance(expression, ast.Call):
+            literals = self._find_string_literals(expression.callee)
+            for argument in expression.arguments:
+                literals.extend(self._find_string_literals(argument))
+            return literals
+        if isinstance(expression, ast.MemberAccess):
+            return self._find_string_literals(expression.object)
+        if isinstance(expression, ast.Binary):
+            return self._find_string_literals(expression.left) + self._find_string_literals(expression.right)
+        return []
+
+    def _expression(self, expression: object) -> str:
+        if isinstance(expression, ast.Number):
+            return str(expression.value)
+        if isinstance(expression, ast.StringLiteral):
+            # try:
+            #     return self._literal_names[id(expression)]
+            # except KeyError as error:
+            #     raise CodegenError("literal String não foi inicializado") from error
+            return f"\"{expression.value}\""
+        if isinstance(expression, ast.Name):
+            return expression.value
+        if isinstance(expression, ast.MemberAccess):
+            return f"{self._expression(expression.object)}.{expression.member}"
+        if isinstance(expression, ast.Call):
+            arguments = ", ".join(self._expression(argument) for argument in expression.arguments)
+            return f"{self._expression(expression.callee)}({arguments})"
+        if isinstance(expression, ast.Binary):
+            return f"({self._expression(expression.left)} {expression.operator} {self._expression(expression.right)})"
+        raise CodegenError(f"expressão não suportada: {type(expression).__name__}")
+
+
+def generate_cpp(program: ast.Program) -> str:
+    return CppGenerator().generate(program)
