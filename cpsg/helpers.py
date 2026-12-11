@@ -71,11 +71,6 @@ class DeferredGeneratorList(Sequence[_T]):
         self.generate_all()
         return len(self._elements)
 
-    def __repr__(self) -> str:
-        """String representation of all items."""
-        self.generate_all()
-        return str(self._elements)
-
     def __reversed__(self) -> Iterator[_T]:
         self.generate_all()
         return super().__reversed__()
