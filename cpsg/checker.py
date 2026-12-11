@@ -23,6 +23,7 @@ class TypeChecker:
         self.imports: set[str] = set()
         self.functions: dict[str, FunctionSignature] = {}
         self.declarations: dict[str, CpsType] = {}
+        self.globalscope: dict[str, CpsType] = {}
         self.scope: dict[str, CpsType] = {}
 
     def check(self) -> ast.Program:
@@ -42,7 +43,7 @@ class TypeChecker:
             if isinstance(declaration, ast.Function):
                 self._check_function(declaration)
             elif isinstance(declaration, (ast.Definition, ast.Declaration)):
-                self.scope[declaration.name] = self._resolve_type(declaration.type)
+                self.globalscope[declaration.name] = self._resolve_type(declaration.type)
 
         main = self.functions.get("Main")
         if main is None:
@@ -118,6 +119,8 @@ class TypeChecker:
         if isinstance(expression, ast.Name):
             if expression.value in self.scope:
                 return self.scope[expression.value]
+            if expression.value in self.globalscope:
+                return self.globalscope[expression.value]
             if expression.value in ("Stdout", "Stderr", "Stdin") and "io" in self.imports:
                 return FILE
             if expression.value in self.functions:

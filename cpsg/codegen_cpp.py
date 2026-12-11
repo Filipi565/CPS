@@ -31,23 +31,56 @@ def cpp_type(type_ref: ast.TypeRef) -> str:
         raise CodegenError(f"não sei gerar o tipo do runtime {type_ref.name}") from error
 
 
+def split_program(
+    program: ast.Program
+) -> tuple[
+        list[ast.Function],
+        set[str],
+        list[ast.Declaration],
+        list[ast.Definition]
+    ]:
+    functions = []
+    imports = set()
+    declarations = []
+    definitions = []
+
+    for item in program.declarations:
+        if isinstance(item, ast.Function):
+            functions.append(item)
+        if isinstance(item, ast.Import):
+            imports.add(item.value)
+        if isinstance(item, ast.Declaration):
+            declarations.append(item)
+        if isinstance(item, ast.Definition):
+            definitions.append(item)
+
+    return functions, imports, declarations, definitions
+
 class CppGenerator:
     def __init__(self):
         self._literal_names: dict[int, str] = {}
         self._literal_counter = 0
 
     def generate(self, program: ast.Program) -> str:
-        functions = [item for item in program.declarations if isinstance(item, ast.Function)]
-        imports = {item.value for item in program.declarations if isinstance(item, ast.Import)}
+        # functions = [item for item in program.declarations if isinstance(item, ast.Function)]
+        # imports = {item.value for item in program.declarations if isinstance(item, ast.Import)}
+        functions, imports, declarations, definitions = split_program(program)
+        
         if not any(function.name == "Main" for function in functions):
             raise CodegenError("não encontrei a função Main")
-        
+
 
         output = ["#include <cps.hpp>", "#include <stdlib/exceptions.h>"]
         if "io" in imports:
             output.append("#include <stdlib/cpsio.h>")
             imports.remove("io")
         output.append("")
+
+        for definition in definitions:
+            output.append(f"{definition.type.name} {definition.name} = {self._expression(definition.value)};")
+
+        for declaration in declarations:
+            output.append(f"{declaration.type.name} {declaration.name};")
 
         for function in functions:
             output.extend(self._function(function))
