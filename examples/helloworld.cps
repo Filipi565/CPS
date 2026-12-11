@@ -2,9 +2,7 @@ import io;
 
 int Main(Array<String> argv)
 {
-    String text = "Hello, World!";
-
-    Stdout.WriteLine(text);
+    Stdout.WriteLine("Hello, World!");
 
     return 0;
 } 

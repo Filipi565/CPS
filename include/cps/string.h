@@ -5,19 +5,19 @@
 #include "cpsint.h"
 
 #ifdef __cplusplus
-struct __CPSLiteralBuffer
-{
-    __CPSLiteralBuffer(const char *p)
-    {
-        buffer = (const byte *)p;
-    }
-    __CPSLiteralBuffer(const byte *p)
-    {
-        buffer = p;
-    }
+// struct __CPSLiteralBuffer
+// {
+//     __CPSLiteralBuffer(const char *p)
+//     {
+//         buffer = (const byte *)p;
+//     }
+//     __CPSLiteralBuffer(const byte *p)
+//     {
+//         buffer = p;
+//     }
     
-    const byte *buffer;
-};
+//     const byte *buffer;
+// };
 
 // namespace cpsliterals
 // {
