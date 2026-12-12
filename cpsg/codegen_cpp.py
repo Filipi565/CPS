@@ -77,7 +77,10 @@ class CppGenerator:
         output.append("")
 
         for definition in definitions:
-            output.append(f"{definition.type.name} {definition.name} = {self._expression(definition.value)};")
+            if definition.type.name == "String" and definition.type.mutable:
+                output.append(f"{definition.type.name} {definition.name} = __CPSNewString({self._expression(definition.value)});")
+            else:
+                output.append(f"{definition.type.name} {definition.name} = {self._expression(definition.value)};")
 
         for declaration in declarations:
             output.append(f"{declaration.type.name} {declaration.name};")
@@ -87,7 +90,7 @@ class CppGenerator:
             output.append("")
         return "\n".join(output).rstrip() + "\n"
 
-    def _function(self, function: ast.Function) -> list[str]:
+    def _function(self, function: ast.Function, identation = 0) -> list[str]:
         self._literal_names = {}
         self._literal_counter = 0
         lines = []
@@ -98,26 +101,46 @@ class CppGenerator:
         )
         lines += [f"{cpp_type(function.return_type)} {function.name}({parameters})", "{"]
         for statement in function.body:
-            lines.extend(self._statement(statement))
+            lines.extend(self._statement(statement, identation + 4))
         lines.append("}")
         return lines
 
-    def _statement(self, statement: object) -> list[str]:
+    def _statement(self, statement: object, identation = 0) -> list[str]:
+        base = " " * identation
         if isinstance(statement, ast.Return):
             if statement.value is None:
-                return ["    return;"]
+                return [f"{base}return;"]
             lines = []#self._declare_string_literals(statement.value)
-            lines.append(f"    return {self._expression(statement.value)};")
+            lines.append(f"{base}return {self._expression(statement.value)};")
             return lines
         if isinstance(statement, ast.ExpressionStatement):
             lines = []#self._declare_string_literals(statement.expression)
-            lines.append(f"    {self._expression(statement.expression)};")
+            lines.append(f"{base}{self._expression(statement.expression)};")
             return lines
         if isinstance(statement, ast.Definition):
             lines = []
             type = statement.type
             typename = type.name
-            lines.append(f"    {typename} {statement.name} = {self._expression(statement.value)};")
+            # value = f"    {typename} {statement.name} = "
+            
+            # if typename == "String" and type.mutable:
+            #     value += f"__CPSNewString({self._expression(statement.value)});"
+            # else:
+            #     value += f"{self._expression(statement.value)};"
+
+            if type.mutable:
+                value = f"{base}{typename} {statement.name} = "
+                if typename == "String":
+                    new = "__CPSNewString"
+                else:
+                    new = "__CPSNew"
+                    value = f"{typename} &{statement.name} = "
+
+                value += f"{new}({self._expression(statement.value)});"
+            else:
+                value = f"{base}const {typename} {statement.name} = {self._expression(statement.value)};"
+
+            lines.append(value)
             return lines
         raise CodegenError(f"comando não suportado: {statement.__class__.__name__}")
 
