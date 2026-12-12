@@ -6,7 +6,7 @@ import os
 OPERATORS = set("-=+!")
 SPACE = set(" \t\r\n")
 IDENTIFIER_CHAR = set(string.ascii_letters + "_")
-CHAR_AND_NUMBER = IDENTIFIER_CHAR.union(map(chr, range(48, 58))) # 0 -> 0; 9 -> 57
+CHAR_AND_NUMBER = IDENTIFIER_CHAR.union(map(chr, range(48, 58))) # 0 -> 48; 9 -> 57
 ATOM = {
     "(": TokenKind.LEFTPAREN,
     ")": TokenKind.RIGHTPAREN,
