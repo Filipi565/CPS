@@ -21,6 +21,3 @@ target_compile_features(cps_runtime PUBLIC cxx_std_17)
 
 # src/main.c is included like every other source. It expects a generated CPS
 # program to provide Main(Array argv) when the final executable is linked.
-
-link_libraries(cps_runtime)
-add_executable(test "./test.cpp")
