@@ -36,6 +36,16 @@ __CPS_BEGIN_CLASS(Array)
         return buffer[index];
     }
 
+    const _T &operator[](size_t index) const
+    {
+        if (index >= lenght)
+        {
+            throw std::range_error("index out of range");
+        }
+
+        return buffer[index];
+    }
+
     size_t Lenght() const
     {
         return lenght;
