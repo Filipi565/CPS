@@ -1,4 +1,7 @@
-extends String
+namespace StringMethods
 {
-    public int Lenght();
+    extends String
+    {
+        public int Lenght(String self);
+    }
 }
