@@ -1,6 +1,7 @@
 #ifndef _CPS_OBJECT_H_
 #define _CPS_OBJECT_H_
 
+#include <stdexcept>
 #include <cstdlib>
 #include <cstring>
 
@@ -11,7 +12,14 @@ class _CopyAble
     _T *Copy()
     {
         _T *obj = (_T *)malloc(sizeof(_T));
+        if (obj == nullptr)
+        {
+            throw std::bad_alloc();
+        }
+
         memcpy(obj, this, sizeof(_T));
+
+        return obj;
     }
 };
 
