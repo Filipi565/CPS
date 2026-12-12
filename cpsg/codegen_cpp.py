@@ -24,11 +24,15 @@ def cpp_type(type_ref: ast.TypeRef) -> str:
         "UIntPtr": "UIntPtr"
     }
     if type_ref.name == "Array" and len(type_ref.arguments) == 1:
-        return f"Array<{cpp_type(type_ref.arguments[0])}>"
-    try:
-        return names[type_ref.name]
-    except KeyError as error:
-        raise CodegenError(f"não sei gerar o tipo do runtime {type_ref.name}") from error
+        value = f"Array<{cpp_type(type_ref.arguments[0])}>"
+    else: 
+        try:
+            value = names[type_ref.name]
+        except KeyError as error:
+            raise CodegenError(f"não sei gerar o tipo do runtime {type_ref.name}") from error
+    if not type_ref.mutable:
+        return f"const {value}"
+    return value
 
 
 def split_program(
