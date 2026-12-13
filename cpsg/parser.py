@@ -1,12 +1,21 @@
 from cpsg.helpers import DeferredGeneratorList
 from cpsg.lexer import Tokenizer, filters
+from typing import Union, Callable
 from cpsg.tokens import *
-from typing import Union
 from cpsg import ast
 
 class ParseError(Exception):
     """A syntax error with the location of the unexpected token."""
 
+def _return(parser: "Parser", current: Token) -> object:
+    parser.advance()
+    value = None if current.kind == TokenKind.SEMICOLON else parser.parse_expression()
+    parser.expect(TokenKind.SEMICOLON)
+    return ast.Return(value)
+
+KEYWORDS: dict[str, Callable[["Parser", Token], object]] = {
+    "return": _return
+}
 
 class Parser:
     def __init__(self, tokens: Tokenizer):
@@ -142,12 +151,16 @@ class Parser:
             return False
 
     def parse_statement(self) -> object:
-        if self.current.kind == TokenKind.IDENTIFIER:
-            if self.current.text == "return":
-                self.advance()
-                value = None if self.current.kind == TokenKind.SEMICOLON else self.parse_expression()
-                self.expect(TokenKind.SEMICOLON)
-                return ast.Return(value)
+        current = self.current
+        if current.kind == TokenKind.IDENTIFIER:
+            # if current.text == "return":
+            #     self.advance()
+            #     value = None if current.kind == TokenKind.SEMICOLON else self.parse_expression()
+            #     self.expect(TokenKind.SEMICOLON)
+            #     return ast.Return(value)
+            keyword = KEYWORDS.get(current.text)
+            if keyword is not None:
+                return keyword(self, current)
             else:
                 if self._looks_like_declaration():
                     return self.parse_identifier()
