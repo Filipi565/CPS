@@ -119,19 +119,20 @@ class Parser:
         self.expect(TokenKind.RIGHTCURLY)
         return statements
 
+    @staticmethod
+    def _check_token(token: Token):
+        if token.kind == TokenKind.EOF:
+            raise ParseError(
+                f"linha {token.line}, coluna {token.column}: expressão esperada"
+            )
+
     def _looks_like_declaration(self, pos: Union[int, None] = None) -> bool:
         pos = pos or self.position
         pos += 1
 
         token = self.tokens[pos]
 
-        def _check_token(token: Token):
-            if token.kind == TokenKind.EOF:
-                raise ParseError(
-                    f"linha {token.line}, coluna {token.column}: expressão esperada"
-                )
-
-        _check_token(token)
+        self._check_token(token)
 
         if token.kind == TokenKind.IDENTIFIER:
             return True
