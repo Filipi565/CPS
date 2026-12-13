@@ -69,14 +69,14 @@ class Parser:
         arguments = []
         mutable = False
 
-        if self.match(TokenKind.EXCLAMATION):
-            mutable = True
-    
         if self.match(TokenKind.LESSTHAN):
             arguments.append(self.parse_type())
             while self.match(TokenKind.COMMA):
                 arguments.append(self.parse_type())
             self.expect(TokenKind.GREATERTHAN)
+
+        if self.match(TokenKind.EXCLAMATION):
+            mutable = True
         return ast.TypeRef(name, mutable, arguments)
 
     def _parse_function(self, return_type: ast.TypeRef, name: str) -> ast.Function:
