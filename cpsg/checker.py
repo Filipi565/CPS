@@ -48,11 +48,11 @@ class TypeChecker:
         main = self.functions.get("Main")
         if main is None:
             return self.program
-        if main.return_type not in (INT, VOID):
-            raise TypeCheckError("Main precisa retornar int ou void")
-        valid_main_parameters = ((), (array_of(STRING),))
+        if main.return_type not in (INT,):
+            raise TypeCheckError("Main precisa retornar int")
+        valid_main_parameters = ((array_of(STRING),))
         if main.parameters not in valid_main_parameters:
-            raise TypeCheckError("Main aceita nenhum parâmetro ou Array<String>")
+            raise TypeCheckError("Main aceita apenas Array<String> como parâmetro")
         return self.program
 
     def _register_function(self, function: ast.Function) -> None:
