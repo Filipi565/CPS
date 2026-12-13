@@ -47,7 +47,7 @@ class TypeChecker:
 
         main = self.functions.get("Main")
         if main is None:
-            raise TypeCheckError("o programa precisa declarar a função Main")
+            return self.program
         if main.return_type not in (INT, VOID):
             raise TypeCheckError("Main precisa retornar int ou void")
         valid_main_parameters = ((), (array_of(STRING),))

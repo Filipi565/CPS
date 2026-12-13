@@ -70,9 +70,8 @@ class CppGenerator:
         # imports = {item.value for item in program.declarations if isinstance(item, ast.Import)}
         functions, imports, declarations, definitions = split_program(program)
         
-        if not any(function.name == "Main" for function in functions):
-            raise CodegenError("não encontrei a função Main")
-
+        # if not any(function.name == "Main" for function in functions):
+            # raise CodegenError("não encontrei a função Main")
 
         output = ["#include <cps.hpp>", "#include <stdlib/exceptions.h>"]
         if "io" in imports:
