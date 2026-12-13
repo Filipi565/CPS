@@ -64,11 +64,47 @@ static inline int_t _file_write(void *ptr, const char *format, Args &&...args)
     return (int_t)fprintf((FILE *)ptr, format, std::forward<Args>(args)...);
 }
 
+static inline void _new_capacity(String &str, size_t capacity)
+{
+    str = (String)realloc(str, capacity);
+    if (str == nullptr)
+    {
+        throw std::bad_alloc();
+    }
+}
+
+static inline void _string_append(String &str, size_t lenght, size_t &capacity, int v)
+{
+    if (lenght + 1 >= capacity)
+    {
+        capacity *= 2;
+        _new_capacity(str, capacity);
+    }
+
+    str[lenght] = v;
+}
+
 void File::ReadLine(String &str)
 {
     _check_closed(file);
     FILE *f = (FILE *)file;
+    size_t lenght = 0;
+    size_t capacity;
     int v;
+
+    if (str == nullptr)
+    {
+        capacity = 16;
+        str = (String)malloc(16);
+        if (str == nullptr)
+        {
+            throw std::bad_alloc();
+        }
+    }
+    else
+    {
+        capacity = strlen(str) + 1;
+    }
 
     while (true)
     {
@@ -76,13 +112,17 @@ void File::ReadLine(String &str)
 
         if (v == EOF)
         {
+            _string_append(str, lenght+1, capacity, 0);
             break;
         }
 
-        str += (byte)v;
+        // Add v to str
+        _string_append(str, lenght, capacity, v);
+        lenght++;
 
         if (v == '\n')
         {
+            _string_append(str, lenght+1, capacity, 0);
             break;
         }
     }
