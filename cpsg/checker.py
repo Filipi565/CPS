@@ -28,6 +28,10 @@ class TypeChecker:
 
     def check(self) -> ast.Program:
         for declaration in self.program.declarations:
+            if isinstance(declaration, ast.If):
+                raise TypeCheckError(f"if não é suportado fora de uma função")
+
+        for declaration in self.program.declarations:
             if isinstance(declaration, ast.Import):
                 if declaration.value != "io":
                     raise TypeCheckError(f"módulo não suportado: {declaration.value}")
@@ -84,6 +88,24 @@ class TypeChecker:
         if type_.arguments:
             raise TypeCheckError(f"tipo não genérico recebeu argumentos: {type_}")
 
+    def _check_block(self, block: list[object], scope: dict[str, CpsType], function_name: str) -> list[ast.Return]:
+        scope = scope.copy()
+        return_statements = []
+
+        for statement in block:
+            if isinstance(statement, ast.Return):
+                return_statements.append(statement)
+            elif isinstance(statement, ast.ExpressionStatement):
+                self._expression_type(statement.expression)
+            elif isinstance(statement, ast.Definition):
+                self.scope[statement.name] = self._expression_type(statement.value)
+            elif isinstance(statement, ast.If):
+                self._check_block(statement.body, self.scope, function_name)
+            else:
+                raise TypeCheckError(f"comando não suportado em {function_name}: {type(statement).__name__}")
+
+        return return_statements
+
     def _check_function(self, function: ast.Function) -> None:
         signature = self.functions[function.name]
         self.scope = {}
@@ -105,6 +127,8 @@ class TypeChecker:
                 self._expression_type(statement.expression)
             elif isinstance(statement, ast.Definition):
                 self.scope[statement.name] = self._expression_type(statement.value)
+            elif isinstance(statement, ast.If):
+                self._check_block(statement.body, self.scope, function.name)
             else:
                 raise TypeCheckError(f"comando não suportado em {function.name}: {type(statement).__name__}")
 
