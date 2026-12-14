@@ -87,3 +87,9 @@ class Return:
 @dataclass
 class ExpressionStatement:
     expression: object
+
+
+@dataclass
+class If:
+    expression: object
+    body: list[object]
