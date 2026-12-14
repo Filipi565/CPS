@@ -9,12 +9,32 @@ class ParseError(Exception):
 
 def _return(parser: "Parser", current: Token) -> object:
     parser.advance()
-    value = None if current.kind == TokenKind.SEMICOLON else parser.parse_expression()
+    value = None if parser.current.kind == TokenKind.SEMICOLON else parser.parse_expression()
     parser.expect(TokenKind.SEMICOLON)
     return ast.Return(value)
 
+def _if(parser: "Parser", current: Token) -> object:
+    parser.advance()
+    # parser.expect(TokenKind.LEFTPAREN)
+    # expression = parser.parse_expression()
+    # parser.expect(TokenKind.RIGHTPAREN)
+
+    token = parser.current
+
+    if token.kind != TokenKind.LEFTPAREN:
+        expected = "leftparen"
+        raise ParseError(
+            f"linha {token.line}, coluna {token.column}: esperado {expected}, "
+            f"encontrado {token.text!r} ({token.kind.name.lower()})"
+        )
+
+    expression = parser.parse_postfix()
+
+    return ast.If(expression, parser.parse_block())
+
 KEYWORDS: dict[str, Callable[["Parser", Token], object]] = {
-    "return": _return
+    "return": _return,
+    "if": _if
 }
 
 class Parser:
