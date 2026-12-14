@@ -7,13 +7,13 @@ from cpsg import ast
 class ParseError(Exception):
     """A syntax error with the location of the unexpected token."""
 
-def _return(parser: "Parser", current: Token) -> object:
+def _return(parser: "Parser") -> object:
     parser.advance()
     value = None if parser.current.kind == TokenKind.SEMICOLON else parser.parse_expression()
     parser.expect(TokenKind.SEMICOLON)
     return ast.Return(value)
 
-def _if(parser: "Parser", current: Token) -> object:
+def _if(parser: "Parser") -> object:
     parser.advance()
     # parser.expect(TokenKind.LEFTPAREN)
     # expression = parser.parse_expression()
@@ -32,7 +32,7 @@ def _if(parser: "Parser", current: Token) -> object:
 
     return ast.If(expression, parser.parse_block())
 
-KEYWORDS: dict[str, Callable[["Parser", Token], object]] = {
+KEYWORDS: dict[str, Callable[["Parser"], object]] = {
     "return": _return,
     "if": _if
 }
@@ -180,7 +180,7 @@ class Parser:
             #     return ast.Return(value)
             keyword = KEYWORDS.get(current.text)
             if keyword is not None:
-                return keyword(self, current)
+                return keyword(self)
             else:
                 if self._looks_like_declaration():
                     return self.parse_identifier()
