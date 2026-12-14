@@ -1,4 +1,4 @@
-import json
+from functools import partial
 
 from cpsg import ast
 
@@ -103,10 +103,13 @@ class CppGenerator:
             f"{cpp_type(parameter.type)} {parameter.name}" for parameter in function.parameters
         )
         lines += [f"{cpp_type(function.return_type)} {function.name}({parameters})", "{"]
-        for statement in function.body:
-            lines.extend(self._statement(statement, identation + 4))
+        self._extend_lines_from_body(lines, function.body, identation)
         lines.append("}")
         return lines
+
+    def _extend_lines_from_body(self, lines: list[str], body: list[object], identation = 0):
+        for statement in body:
+            lines.extend(self._statement(statement, identation + 4))
 
     def _statement(self, statement: object, identation = 0) -> list[str]:
         base = " " * identation
@@ -120,6 +123,16 @@ class CppGenerator:
             lines = []#self._declare_string_literals(statement.expression)
             lines.append(f"{base}{self._expression(statement.expression)};")
             return lines
+        if isinstance(statement, ast.If):
+            lines = []
+            lines.append(f"{base}if ({self._expression(statement.expression)})")
+            lines.append("%s{" % base)
+
+            self._extend_lines_from_body(lines, statement.body, identation)
+
+            lines.append("%s}" % base)
+            return lines
+
         if isinstance(statement, ast.Definition):
             lines = []
             type = statement.type
