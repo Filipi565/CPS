@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import partial
 from typing import Union
 
 from cpsg.types import CpsType, FILE, INT, STRING, VOID, array_of, from_ast
@@ -9,10 +10,16 @@ class TypeCheckError(Exception):
     """An invalid type or use of a name in a CPS program."""
 
 
+@dataclass
+class TypeSignature:
+    mutable: bool
+    is_freed: bool
+    type: CpsType
+
 @dataclass(frozen=True)
 class FunctionSignature:
-    parameters: tuple[CpsType, ...]
-    return_type: CpsType
+    parameters: tuple[TypeSignature, ...]
+    return_type: TypeSignature
 
 class TypeChecker:
     BUILTINS = {"int", "void", "String", "bool", "byte", "sbyte",
@@ -22,9 +29,9 @@ class TypeChecker:
         self.program = program
         self.imports: set[str] = set()
         self.functions: dict[str, FunctionSignature] = {}
-        self.declarations: dict[str, CpsType] = {}
-        self.globalscope: dict[str, CpsType] = {}
-        self.scope: dict[str, CpsType] = {}
+        self.declarations: dict[str, TypeSignature] = {}
+        self.globalscope: dict[str, TypeSignature] = {}
+        self.scope: dict[str, TypeSignature] = {}
 
     def check(self) -> ast.Program:
         for declaration in self.program.declarations:
@@ -52,10 +59,11 @@ class TypeChecker:
         main = self.functions.get("Main")
         if main is None:
             return self.program
-        if main.return_type not in (INT,):
+        if main.return_type.type not in (INT,):
             raise TypeCheckError("Main precisa retornar int")
         valid_main_parameters = ((array_of(STRING),))
-        if main.parameters != valid_main_parameters:
+        main_parameters = tuple(map(lambda s: s.type, main.parameters))
+        if main_parameters != valid_main_parameters:
             raise TypeCheckError("Main aceita apenas Array<String> como parâmetro")
         return self.program
 
@@ -69,18 +77,18 @@ class TypeChecker:
     def _register_declaration(self, declaration: Union[ast.Definition, ast.Declaration]):
         if declaration.name in self.declarations:
             raise TypeCheckError(f"declaração duplicada: {declaration.name}")
-        type = self._resolve_type(declaration.type)
-        self.declarations[declaration.name] = type
+        signature = self._resolve_type(declaration.type)
+        self.declarations[declaration.name] = signature
 
-    def _resolve_type(self, type_ref: ast.TypeRef) -> CpsType:
+    def _resolve_type(self, type_ref: ast.TypeRef) -> TypeSignature:
         resolved = from_ast(type_ref)
         if resolved.name == "Array":
             if len(resolved.arguments) != 1:
                 raise TypeCheckError("Array precisa receber exatamente um tipo, como Array<String>")
             self._resolve_cps_type(resolved.arguments[0])
-            return resolved
+            return TypeSignature(type_ref.mutable, False, resolved)
         self._resolve_cps_type(resolved)
-        return resolved
+        return TypeSignature(type_ref.mutable, False, resolved)
 
     def _resolve_cps_type(self, type_: CpsType) -> None:
         if type_.name not in self.BUILTINS and not (type_.name == "File" and "io" in self.imports):
@@ -88,7 +96,7 @@ class TypeChecker:
         if type_.arguments:
             raise TypeCheckError(f"tipo não genérico recebeu argumentos: {type_}")
 
-    def _check_block(self, block: list[object], scope: dict[str, CpsType], function_name: str) -> list[ast.Return]:
+    def _check_block(self, block: list[object], scope: dict[str, TypeSignature], function_name: str) -> list[ast.Return]:
         scope = scope.copy()
         return_statements = []
 
@@ -98,7 +106,7 @@ class TypeChecker:
             elif isinstance(statement, ast.ExpressionStatement):
                 self._expression_type(statement.expression)
             elif isinstance(statement, ast.Definition):
-                self.scope[statement.name] = self._expression_type(statement.value)
+                self.scope[statement.name] = self._expression_type(statement.value, statement.type.mutable)
             elif isinstance(statement, ast.If):
                 self._check_block(statement.body, self.scope, function_name)
             else:
@@ -126,7 +134,7 @@ class TypeChecker:
             elif isinstance(statement, ast.ExpressionStatement):
                 self._expression_type(statement.expression)
             elif isinstance(statement, ast.Definition):
-                self.scope[statement.name] = self._expression_type(statement.value)
+                self.scope[statement.name] = self._expression_type(statement.value, statement.type.mutable)
             elif isinstance(statement, ast.If):
                 self._check_block(statement.body, self.scope, function.name)
             else:
@@ -135,37 +143,74 @@ class TypeChecker:
         if signature.return_type != VOID and not saw_value_return:
             raise TypeCheckError(f"a função {function.name} precisa retornar {signature.return_type}")
 
-    def _expression_type(self, expression: object) -> CpsType:
+        for name, signature in self.scope.items():
+            if signature.mutable and not signature.is_freed:
+                raise TypeCheckError(f"{name} was never freed!")
+
+    def _check_free(self, expression: ast.Call, name: ast.Name) -> bool:
+        if name.value != "free":
+            return False
+
+        if len(expression.arguments) != 1:
+            raise TypeCheckError("free espera exatamente um argumento")
+
+        argument = expression.arguments[0]
+
+        if not isinstance(argument, ast.Name):
+            raise TypeCheckError("free aceita apenas variáveis")
+
+        signature = self.scope.get(
+            argument.value,
+            self.globalscope.get(argument.value)
+        )
+
+        if signature is None:
+            raise TypeCheckError(f"nome não declarado: {argument.value}")
+
+        if not signature.mutable:
+            raise TypeCheckError(f"free aceita apenas variáveis mutáveis")
+
+        if signature.is_freed:
+            raise TypeCheckError(f"free utilizado duas vezes na mesma variável")
+
+        signature.is_freed = True
+
+        return True
+
+    def _expression_type(self, expression: object, is_mutable: bool = False) -> TypeSignature:
+        sig = partial(TypeSignature, is_mutable, False)
         if isinstance(expression, ast.Number):
-            return INT
+            return sig(INT)
         if isinstance(expression, ast.StringLiteral):
-            return STRING
+            return sig(STRING)
         if isinstance(expression, ast.Name):
             if expression.value in self.scope:
                 return self.scope[expression.value]
             if expression.value in self.globalscope:
                 return self.globalscope[expression.value]
             if expression.value in ("Stdout", "Stderr", "Stdin") and "io" in self.imports:
-                return FILE
+                return sig(FILE)
             if expression.value in self.functions:
                 raise TypeCheckError(f"função {expression.value} precisa ser chamada")
             raise TypeCheckError(f"nome não declarado: {expression.value}")
         if isinstance(expression, ast.MemberAccess):
-            receiver_type = self._expression_type(expression.object)
+            receiver_type = self._expression_type(expression.object).type
             if receiver_type == FILE and expression.member in ("Write", "WriteLine"):
-                return CpsType("FileMethod", (CpsType(expression.member),))
+                return TypeSignature(False, False, CpsType("FileMethod", (CpsType(expression.member),)))
             raise TypeCheckError(f"membro desconhecido: {receiver_type}.{expression.member}")
         if isinstance(expression, ast.Call):
             argument_types = tuple(self._expression_type(arg) for arg in expression.arguments)
             if isinstance(expression.callee, ast.MemberAccess):
                 method_type = self._expression_type(expression.callee)
-                method_name = method_type.arguments[0].name
+                method_name = method_type.type.arguments[0].name
                 if len(argument_types) != 1:
                     raise TypeCheckError(f"{method_name} espera exatamente um argumento")
-                if argument_types[0] not in (STRING, INT):
+                if argument_types[0].type not in (STRING, INT):
                     raise TypeCheckError(f"{method_name} não aceita argumento do tipo {argument_types[0]}")
-                return INT
+                return sig(INT)
             if isinstance(expression.callee, ast.Name):
+                if self._check_free(expression, expression.callee):
+                    return sig(VOID)
                 signature = self.functions.get(expression.callee.value)
                 if signature is None:
                     raise TypeCheckError(f"função não declarada: {expression.callee.value}")
@@ -174,11 +219,11 @@ class TypeChecker:
                 return signature.return_type
             raise TypeCheckError("essa expressão não pode ser chamada")
         if isinstance(expression, ast.Binary):
-            left = self._expression_type(expression.left)
-            right = self._expression_type(expression.right)
+            left = self._expression_type(expression.left).type
+            right = self._expression_type(expression.right).type
             if left != INT or right != INT:
                 raise TypeCheckError(f"operador {expression.operator} exige operandos int")
-            return INT
+            return sig(INT)
         raise TypeCheckError(f"expressão não suportada: {type(expression).__name__}")
 
 
