@@ -6,14 +6,14 @@ project(CPS LANGUAGES C CXX)
 # sources in subdirectories. CONFIGURE_DEPENDS makes CMake re-scan the
 # directory when files are added or removed.
 file(GLOB_RECURSE CPS_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/*.c"
+    "${CMAKE_CURRENT_LIST_DIR}/src/*.cpp"
 )
 
 add_library(cps_runtime STATIC ${CPS_SOURCES})
 
 include_directories(
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_LIST_DIR}/include
     # ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
