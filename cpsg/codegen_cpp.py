@@ -79,10 +79,8 @@ class CppGenerator:
             imports.remove("io")
         output.append("")
 
+        output.extend(map(self._declaration, declarations))
         output.extend(map(self._definition, definitions))
-
-        for declaration in declarations:
-            output.append(f"{declaration.type.name} {declaration.name};")
 
         for function in functions:
             output.extend(self._function(function))
@@ -97,6 +95,13 @@ class CppGenerator:
                 return f"{definition.type.name} &{definition.name} = __CPSNew<{definition.type.name}>({self._expression(definition.value)});"
         else:
             return f"{definition.type.name} {definition.name} = {self._expression(definition.value)}"
+
+    def _declaration(self, declaration: ast.Declaration) -> str:
+        if declaration.type.mutable:
+            if declaration.type.name != "String":
+                return  f"{declaration.type.name} &{declaration.name};"
+
+        return f"{declaration.type.name} {declaration.name};"
 
     def _function(self, function: ast.Function, identation = 0) -> list[str]:
         self._literal_names = {}
