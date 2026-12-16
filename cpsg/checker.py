@@ -175,6 +175,11 @@ class TypeChecker:
 
         signature.is_freed = True
 
+        if signature.type.name == "String":
+            name.value = "__CPSFreeString"
+        else:
+            name.value = "__CPSFree"
+
         return True
 
     def _expression_type(self, expression: object, is_mutable: bool = False) -> TypeSignature:
