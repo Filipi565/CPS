@@ -88,20 +88,24 @@ class CppGenerator:
         return "\n".join(output).rstrip() + "\n"
 
     def _definition(self, definition: ast.Definition) -> str:
+        type_name = cpp_type(definition.type)
+
         if definition.type.mutable:
             if definition.type.name == "String":
                 return f"{definition.type.name} {definition.name} = __CPSNewString({self._expression(definition.value)});"
             else:
-                return f"{definition.type.name} &{definition.name} = __CPSNew<{definition.type.name}>({self._expression(definition.value)});"
+                return f"{definition.type.name} &{definition.name} = __CPSNew<{type_name}>({self._expression(definition.value)});"
         else:
-            return f"{definition.type.name} {definition.name} = {self._expression(definition.value)}"
+            return f"{type_name} {definition.name} = {self._expression(definition.value)}"
 
     def _declaration(self, declaration: ast.Declaration) -> str:
+        type_name = cpp_type(declaration.type)
+
         if declaration.type.mutable:
             if declaration.type.name != "String":
-                return  f"{declaration.type.name} &{declaration.name};"
+                return  f"{type_name} &{declaration.name};"
 
-        return f"{declaration.type.name} {declaration.name};"
+        return f"{type_name} {declaration.name};"
 
     def _function(self, function: ast.Function, identation = 0) -> list[str]:
         self._literal_names = {}
@@ -146,7 +150,7 @@ class CppGenerator:
         if isinstance(statement, ast.Definition):
             lines = []
             type = statement.type
-            typename = type.name
+            typename = cpp_type(type)
             # value = f"    {typename} {statement.name} = "
             
             # if typename == "String" and type.mutable:
@@ -159,8 +163,8 @@ class CppGenerator:
                 if typename == "String":
                     new = "__CPSNewString"
                 else:
-                    new = "__CPSNew"
-                    value = f"{typename} &{statement.name} = "
+                    new = f"__CPSNew<{typename}>"
+                    value = f"{base}{typename} &{statement.name} = "
 
                 value += f"{new}({self._expression(statement.value)});"
             else:
