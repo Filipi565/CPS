@@ -168,7 +168,7 @@ class CppGenerator:
 
                 value += f"{new}({self._expression(statement.value)});"
             else:
-                value = f"{base}const {typename} {statement.name} = {self._expression(statement.value)};"
+                value = f"{base}{typename} {statement.name} = {self._expression(statement.value)};"
 
             lines.append(value)
             return lines
