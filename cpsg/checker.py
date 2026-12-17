@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Union
 
-from cpsg.types import CpsType, FILE, INT, STRING, VOID, array_of, from_ast
+from cpsg.types import CpsType, FILE, INT, STRING, VOID, BOOL, array_of, from_ast
 from cpsg import ast
 
 
@@ -189,6 +189,8 @@ class TypeChecker:
         if isinstance(expression, ast.StringLiteral):
             return sig(STRING)
         if isinstance(expression, ast.Name):
+            if expression.value in {"true", "false"}:
+                return sig(BOOL)
             if expression.value in self.scope:
                 return self.scope[expression.value]
             if expression.value in self.globalscope:
