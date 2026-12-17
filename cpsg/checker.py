@@ -38,14 +38,14 @@ class TypeChecker:
             if isinstance(declaration, ast.If):
                 raise TypeCheckError(f"if não é suportado fora de uma função")
 
-        for declaration in self.program.declarations:
-            if isinstance(declaration, ast.Import):
+        # for declaration in self.program.declarations:
+            elif isinstance(declaration, ast.Import):
                 if declaration.value != "io":
                     raise TypeCheckError(f"módulo não suportado: {declaration.value}")
                 self.imports.add(declaration.value)
 
-        for declaration in self.program.declarations:
-            if isinstance(declaration, ast.Function):
+        # for declaration in self.program.declarations:
+            elif isinstance(declaration, ast.Function):
                 self._register_function(declaration)
             elif isinstance(declaration, (ast.Definition, ast.Declaration)):
                 self._register_declaration(declaration)
