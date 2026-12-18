@@ -124,8 +124,12 @@ class CppGenerator:
         return lines
 
     def _extend_lines_from_body(self, lines: list[str], body: list[object], identation = 0):
+        base = " " * identation
+
+        lines.append("%s{" % base)
         for statement in body:
             lines.extend(self._statement(statement, identation + 4))
+        lines.append("%s}" % base)
 
     def _statement(self, statement: object, identation = 0) -> list[str]:
         base = " " * identation
@@ -142,28 +146,15 @@ class CppGenerator:
         if isinstance(statement, ast.If):
             lines = []
             lines.append(f"{base}if ({self._expression(statement.expression)})")
-            lines.append("%s{" % base)
-
             self._extend_lines_from_body(lines, statement.body, identation)
-
-            lines.append("%s}" % base)
 
             for elseif in statement.elseif:
                 lines.append(f"{base}else if ({self._expression(elseif.expression)})")
-                lines.append("%s{" % base)
-
                 self._extend_lines_from_body(lines, elseif.body, identation)
-
-                lines.append("%s}" % base)
 
             if statement.else_ is not None:
                 lines.append(f"{base}else")
-                lines.append("%s{" % base)
-
                 self._extend_lines_from_body(lines, statement.else_.body, identation)
-
-                lines.append("%s}" % base)
-
 
             return lines
 
