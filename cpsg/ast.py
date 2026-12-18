@@ -104,5 +104,5 @@ class Else:
 class If:
     expression: object
     body: list[object]
-    elseif: Union[ElseIf, None] = field(default=None)
+    elseif: list[ElseIf] = field(default_factory=list)
     else_: Union[Else, None] = field(default=None)
