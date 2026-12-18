@@ -90,6 +90,19 @@ class ExpressionStatement:
 
 
 @dataclass
+class ElseIf:
+    expression: object
+    body: list[object]
+
+
+@dataclass
+class Else:
+    body: list[object]
+
+
+@dataclass
 class If:
     expression: object
     body: list[object]
+    elseif: Union[ElseIf, None] = field(default=None)
+    else_: Union[Else, None] = field(default=None)
