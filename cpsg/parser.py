@@ -1,6 +1,8 @@
+
 from cpsg.helpers import DeferredGeneratorList
 from cpsg.lexer import Tokenizer, filters
 from typing import Union, Callable
+from functools import partial
 from cpsg.tokens import *
 from cpsg import ast
 
@@ -30,11 +32,22 @@ def _if(parser: "Parser") -> object:
 
     expression = parser.parse_postfix()
 
-    return ast.If(expression, parser.parse_block())
+    block = parser.parse_block()
+
+    return ast.If(expression, block)
+
+def expression_error(parser: "Parser", rest: str) -> object:
+    """A else keyword without a if"""
+    token = parser.current
+    raise ParseError(
+        f"linha {token.line}, coluna {token.column}: {rest}"
+    )
 
 KEYWORDS: dict[str, Callable[["Parser"], object]] = {
     "return": _return,
-    "if": _if
+    "if": _if,
+    "else": partial(expression_error, rest="else sem if"),
+    "elif": partial(expression_error, rest="elif sem if")
 }
 
 class Parser:
