@@ -73,7 +73,7 @@ class CppGenerator:
         # if not any(function.name == "Main" for function in functions):
             # raise CodegenError("não encontrei a função Main")
 
-        output = ["#include <cps.hpp>", "#include <stdlib/exceptions.h>"]
+        output = ["#include <cps.hpp>"]
         if "io" in imports:
             output.append("#include <stdlib/cpsio.h>")
             imports.remove("io")

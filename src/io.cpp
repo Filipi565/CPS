@@ -1,4 +1,3 @@
-#include <stdlib/exceptions.h>
 #include "error_handler.h"
 #include <stdlib/cpsio.h>
 #include <utility>
