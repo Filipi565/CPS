@@ -17,6 +17,9 @@
 
 #define _get_buffer(str) ((const char *)(str))
 
+#pragma warning(push)
+#pragma warning(disable: 4996)
+
 File::File(int_t fd, const String &modes)
 {
     FILE *file = fdopen((int)fd, _get_buffer(modes));
@@ -217,3 +220,5 @@ int_t File::WriteLine(sbyte c)
 {
     return _file_write(file, "%c\n", c);
 }
+
+#pragma warning(pop)
