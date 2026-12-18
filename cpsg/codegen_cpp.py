@@ -58,6 +58,8 @@ def split_program(
         if isinstance(item, ast.Definition):
             definitions.append(item)
 
+        # TODO
+
     return functions, imports, declarations, definitions
 
 class CppGenerator:
@@ -145,6 +147,24 @@ class CppGenerator:
             self._extend_lines_from_body(lines, statement.body, identation)
 
             lines.append("%s}" % base)
+
+            for elseif in statement.elseif:
+                lines.append(f"{base}else if ({self._expression(elseif.expression)})")
+                lines.append("%s{" % base)
+
+                self._extend_lines_from_body(lines, elseif.body, identation)
+
+                lines.append("%s}" % base)
+
+            if statement.else_ is not None:
+                lines.append(f"{base}else")
+                lines.append("%s{" % base)
+
+                self._extend_lines_from_body(lines, statement.else_.body, identation)
+
+                lines.append("%s}" % base)
+
+
             return lines
 
         if isinstance(statement, ast.Definition):
