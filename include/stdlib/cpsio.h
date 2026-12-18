@@ -12,7 +12,7 @@ __CPS_BEGIN_CLASS(File)
     File(const String &name, const String &modes);
     File(int_t fd, const String &modes);
 
-    int_t Write(const String &);
+    int_t Write(const String);
     int_t Write(short_t);
     int_t Write(ushort);
     int_t Write(long_t);
@@ -22,7 +22,7 @@ __CPS_BEGIN_CLASS(File)
     int_t Write(byte);
     int_t Write(uint);
 
-    int_t WriteLine(const String &);
+    int_t WriteLine(const String);
     int_t WriteLine(short_t);
     int_t WriteLine(ushort);
     int_t WriteLine(long_t);

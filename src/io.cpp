@@ -127,7 +127,7 @@ void File::ReadLine(String &str)
     }
 }
 
-int_t File::Write(const String &str)
+int_t File::Write(const String str)
 {
     return _file_write(file, "%s", _get_buffer(str));
 }
@@ -173,7 +173,7 @@ int_t File::Write(sbyte c)
 }
 
 
-int_t File::WriteLine(const String &str)
+int_t File::WriteLine(const String str)
 {
     return _file_write(file, "%s\n", _get_buffer(str));
 }
