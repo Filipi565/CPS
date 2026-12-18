@@ -34,7 +34,42 @@ def _if(parser: "Parser") -> object:
 
     block = parser.parse_block()
 
-    return ast.If(expression, block)
+    else_ = None
+    elseif = []
+
+    func = lambda token, text: bool((token.kind == TokenKind.IDENTIFIER) and (token.text == text))
+    is_elif = partial(func, text="elif")
+    is_else = partial(func, text="else")
+
+    while is_elif(parser.current):
+        parser.advance()
+        elseif.append(_elif(parser))
+
+    if is_else(parser.current):
+        parser.advance()
+        else_ = _else(parser)
+
+    return ast.If(expression, block, elseif, else_)
+
+def _elif(parser: "Parser") -> ast.ElseIf:
+    token = parser.current
+
+    # Parse the expression without advance (parse with the parentesis)
+    if token.kind != TokenKind.LEFTPAREN:
+        expected = "leftparen"
+        raise ParseError(
+            f"linha {token.line}, coluna {token.column}: esperado {expected}, "
+            f"encontrado {token.text!r} ({token.kind.name.lower()})"
+        )
+
+    expression = parser.parse_postfix()
+    block = parser.parse_block()
+
+    return ast.ElseIf(expression, block)
+
+def _else(parser: "Parser") -> ast.Else:
+    block = parser.parse_block()
+    return ast.Else(block)
 
 def expression_error(parser: "Parser", rest: str) -> object:
     """A else keyword without a if"""
