@@ -9,8 +9,8 @@ __CPS_BEGIN_CLASS(File)
 {
 #ifdef __cplusplus
     public:
-    File(const String &name, const String &modes);
-    File(int_t fd, const String &modes);
+    File(const String name, const String modes);
+    File(int_t fd, const String modes);
 
     int_t Write(const String);
     int_t Write(short_t);

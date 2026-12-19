@@ -20,7 +20,7 @@
 #pragma warning(push)
 #pragma warning(disable: 4996)
 
-File::File(int_t fd, const String &modes)
+File::File(int_t fd, const String modes)
 {
     FILE *file = fdopen((int)fd, _get_buffer(modes));
 
@@ -32,7 +32,7 @@ File::File(int_t fd, const String &modes)
     this->file = file;
 }
 
-File::File(const String &path, const String &modes)
+File::File(const String path, const String modes)
 {
     file = fopen(
         _get_buffer(path),
