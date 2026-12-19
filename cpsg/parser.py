@@ -37,16 +37,10 @@ def _if(parser: "Parser") -> object:
     else_ = None
     elseif = []
 
-    func = lambda token, text: bool((token.kind == TokenKind.IDENTIFIER) and (token.text == text))
-    is_elif = partial(func, text="elif")
-    is_else = partial(func, text="else")
-
-    while is_elif(parser.current):
-        parser.advance()
+    while parser.match(TokenKind.IDENTIFIER, "elif"):
         elseif.append(_elif(parser))
 
-    if is_else(parser.current):
-        parser.advance()
+    if parser.match(TokenKind.IDENTIFIER, "else"):
         else_ = _else(parser)
 
     return ast.If(expression, block, elseif, else_)
