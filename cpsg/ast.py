@@ -30,7 +30,7 @@ class Function:
     return_type: TypeRef
     name: str
     parameters: list[Parameter]
-    body: list[object]
+    body: Union[list[object], None]
 
 
 @dataclass
@@ -106,3 +106,9 @@ class If:
     body: list[object]
     elseif: list[ElseIf] = field(default_factory=list)
     else_: Union[Else, None] = field(default=None)
+
+@dataclass
+class Class:
+    name: str
+    bases: list[TypeRef]
+    methods: dict[str, object]

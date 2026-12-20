@@ -122,6 +122,9 @@ class TypeChecker:
                 raise TypeCheckError(f"parâmetro duplicado em {function.name}: {parameter.name}")
             self.scope[parameter.name] = parameter_type
 
+        if function.body is None:
+            return
+
         saw_value_return = False
         for statement in function.body:
             if isinstance(statement, ast.Return):
@@ -141,7 +144,7 @@ class TypeChecker:
                 raise TypeCheckError(f"comando não suportado em {function.name}: {type(statement).__name__}")
 
         if signature.return_type != VOID and not saw_value_return:
-            raise TypeCheckError(f"a função {function.name} precisa retornar {signature.return_type}")
+            raise TypeCheckError(f"a função {function.name} precisa retornar {signature.return_type.type}")
 
         for name, signature in self.scope.items():
             if signature.mutable and not signature.is_freed:

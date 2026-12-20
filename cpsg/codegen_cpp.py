@@ -1,4 +1,5 @@
 from functools import partial
+from typing import Union
 
 from cpsg import ast
 
@@ -118,13 +119,16 @@ class CppGenerator:
         parameters = ", ".join(
             f"{cpp_type(parameter.type)} {parameter.name}" for parameter in function.parameters
         )
-        lines += [f"{cpp_type(function.return_type)} {function.name}({parameters})", "{"]
+        lines += [f"{cpp_type(function.return_type)} {function.name}({parameters})"]
         self._extend_lines_from_body(lines, function.body, identation)
-        lines.append("}")
         return lines
 
-    def _extend_lines_from_body(self, lines: list[str], body: list[object], identation = 0):
+    def _extend_lines_from_body(self, lines: list[str], body: Union[list[object], None], identation = 0):
         base = " " * identation
+
+        if body is None:
+            lines[-1] += ";"
+            return
 
         lines.append("%s{" % base)
         for statement in body:

@@ -9,6 +9,15 @@ from cpsg import ast
 class ParseError(Exception):
     """A syntax error with the location of the unexpected token."""
 
+def _check_block(block: Union[list[object], None], parser: "Parser") -> list[object]:
+    if block is None:
+        expected = "leftcurly"
+        raise ParseError(
+            f"linha {parser.current.line}, coluna {parser.current.column}: esperado {expected}, "
+            f"encontrado {parser.current.text!r} ({parser.current.kind.name.lower()})"
+        )
+    return block
+
 def _return(parser: "Parser") -> object:
     parser.advance()
     value = None if parser.current.kind == TokenKind.SEMICOLON else parser.parse_expression()
@@ -32,7 +41,7 @@ def _if(parser: "Parser") -> object:
 
     expression = parser.parse_postfix()
 
-    block = parser.parse_block()
+    block = _check_block(parser.parse_block(), parser)
 
     else_ = None
     elseif = []
@@ -57,12 +66,12 @@ def _elif(parser: "Parser") -> ast.ElseIf:
         )
 
     expression = parser.parse_postfix()
-    block = parser.parse_block()
+    block = _check_block(parser.parse_block(), parser)
 
     return ast.ElseIf(expression, block)
 
 def _else(parser: "Parser") -> ast.Else:
-    block = parser.parse_block()
+    block = _check_block(parser.parse_block(), parser)
     return ast.Else(block)
 
 def expression_error(parser: "Parser", rest: str) -> object:
@@ -123,9 +132,22 @@ class Parser:
         while self.current.kind != TokenKind.EOF:
             if self._is_keyword("import"):
                 declarations.append(self.parse_import())
+            elif self._is_keyword("class"):
+                declarations.append(self.parse_class())
             else:
                 declarations.append(self.parse_identifier())
         return ast.Program(declarations)
+
+    def parse_class(self) -> object:
+        self.expect(TokenKind.IDENTIFIER, "class")
+        name = self.expect(TokenKind.IDENTIFIER).text
+        bases = []
+
+        if self.match(TokenKind.COLON):
+            while self.match(TokenKind.COMMA):
+                bases.append(self.expect(TokenKind.IDENTIFIER).text)
+
+        block = _check_block(self.parse_block(), self)
 
     def parse_import(self) -> ast.Import:
         self.expect(TokenKind.IDENTIFIER, "import")
@@ -182,9 +204,13 @@ class Parser:
         name = self.expect(TokenKind.IDENTIFIER).text
         return ast.Parameter(parameter_type, name)
 
-    def parse_block(self) -> list[object]:
-        self.expect(TokenKind.LEFTCURLY)
+    def parse_block(self) -> Union[list[object], None]:
         statements = []
+        
+        if self.match(TokenKind.SEMICOLON):
+            return None
+
+        self.expect(TokenKind.LEFTCURLY)
         while self.current.kind not in (TokenKind.RIGHTCURLY, TokenKind.EOF):
             statements.append(self.parse_statement())
         self.expect(TokenKind.RIGHTCURLY)
